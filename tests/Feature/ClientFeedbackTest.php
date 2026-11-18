@@ -22,6 +22,7 @@ use App\Services\FinanceSummary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
@@ -411,5 +412,32 @@ class ClientFeedbackTest extends TestCase
         Storage::disk('local')->assertExists($guideline->file_path);
         $this->get(route('guidelines.file', $guideline))->assertOk();
         $this->get(route('guidelines.index'))->assertOk()->assertSee('Membership conditions');
+    }
+
+    public function test_guideline_save_asks_to_reselect_file_when_temporary_upload_is_gone(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->makeUser(UserRole::Staff));
+
+        $component = Livewire::test(GuidelineIndex::class)
+            ->set('title', 'Membership conditions')
+            ->set('document_date', '2020-03-18')
+            ->set('file', UploadedFile::fake()->create('rules.pdf', 10, 'application/pdf'))
+            ->instance();
+
+        // Simulate the livewire-tmp file disappearing between upload and save.
+        // (Called on the live instance: Livewire's test harness re-creates temp
+        // files when it rehydrates a component, which would hide the problem.)
+        $component->file->delete();
+
+        try {
+            $component->save();
+            $this->fail('Expected a validation error for the missing upload.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('file', $e->errors());
+        }
+
+        $this->assertNull($component->file);
+        $this->assertSame(0, Guideline::count());
     }
 }

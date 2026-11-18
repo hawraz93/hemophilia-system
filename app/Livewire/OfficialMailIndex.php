@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\EnsuresUploadsExist;
 use App\Livewire\Concerns\SearchesPatients;
 use App\Models\OfficialMail;
 use App\Services\AuditLoggerService;
@@ -14,7 +15,7 @@ use Livewire\WithPagination;
 
 class OfficialMailIndex extends Component
 {
-    use SearchesPatients, WithFileUploads, WithPagination;
+    use EnsuresUploadsExist, SearchesPatients, WithFileUploads, WithPagination;
 
     public string $search = '';
     public string $filter_direction = '';
@@ -121,6 +122,8 @@ class OfficialMailIndex extends Component
     public function save()
     {
         $this->authorize('edit-records');
+
+        $this->ensureUploadsExist('file');
 
         $this->validate([
             'mail_number' => 'required|string',

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\EnsuresUploadsExist;
 use App\Models\Guideline;
 use App\Services\AuditLoggerService;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +16,7 @@ use Livewire\WithPagination;
  */
 class GuidelineIndex extends Component
 {
-    use WithFileUploads, WithPagination;
+    use EnsuresUploadsExist, WithFileUploads, WithPagination;
 
     public string $search = '';
     public string $year = '';
@@ -67,6 +68,8 @@ class GuidelineIndex extends Component
     public function save()
     {
         $this->authorize('edit-records');
+
+        $this->ensureUploadsExist('file');
 
         $this->validate([
             'title' => 'required|string|max:255',

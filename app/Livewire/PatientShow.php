@@ -8,7 +8,7 @@ use App\Enums\DocumentType;
 use App\Enums\FundingSource;
 use App\Enums\MailDirection;
 use App\Enums\MedicalLogType;
-
+use App\Livewire\Concerns\EnsuresUploadsExist;
 use App\Models\Assistance;
 use App\Models\AssistanceCampaign;
 use App\Models\MedicalLog;
@@ -32,7 +32,7 @@ use RuntimeException;
 
 class PatientShow extends Component
 {
-    use WithFileUploads;
+    use EnsuresUploadsExist, WithFileUploads;
 
     public Patient $patient;
     public string $activeTab = 'info';
@@ -109,6 +109,8 @@ class PatientShow extends Component
     public function uploadDocument()
     {
         $this->authorize('edit-records');
+
+        $this->ensureUploadsExist('doc_file');
 
         $this->validate([
             'doc_title' => 'required|string|max:255',
@@ -288,6 +290,8 @@ class PatientShow extends Component
     public function addOfficialMail()
     {
         $this->authorize('edit-records');
+
+        $this->ensureUploadsExist('mail_file');
 
         $this->validate([
             'mail_number' => 'required|string',
