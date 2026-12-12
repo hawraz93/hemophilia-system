@@ -3,6 +3,14 @@
     'printLabel' => 'چاپکردنی ڕاپۆرت (Print)',
 ])
 
+@push('styles')
+    @page { size: A4 landscape; margin: 10mm 12mm; }
+    .page { width: 297mm; min-height: 210mm; }
+    @media print { .page { width: auto; min-height: 185mm; } }
+    .campaign-notes { margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; line-height: 1.8; break-inside: avoid; page-break-inside: avoid; }
+    .campaign-notes strong { color: #b91c1c; }
+@endpush
+
 @section('content')
     <x-print.letterhead
         title="ڕاپۆرتی دابەشکردنی هاوکاری"
@@ -26,36 +34,47 @@
         <div>ماوە لە کۆگا: <strong>{{ max(0, $campaign->max_recipients - $distributed) }}</strong></div>
     </div>
 
+    @php
+        $columns = \App\Services\AidPrintColumns::enabled();
+        $mono = ['membership_number', 'phone', 'received_at', 'patient_code'];
+    @endphp
+
     <table class="print-table">
         <thead>
             <tr>
                 <th style="width: 28px; text-align: center;">#</th>
-                <th>کۆدی نەخۆش</th>
-                <th>ژمارەی ئەندامێتی</th>
-                <th>ناوی تەواوی نەخۆش</th>
-                <th>جۆری نەخۆشی / گروپی خوێن</th>
-                <th>بەرواری وەرگرتن</th>
-                <th style="width: 90px; text-align: center;">واژۆی وەرگر</th>
+                @foreach($columns as $col)
+                    <th @if($col === 'signature') style="width: 100px; text-align: center;" @endif>{{ \App\Services\AidPrintColumns::label($col) }}</th>
+                @endforeach
             </tr>
         </thead>
         <tbody>
             @forelse($campaign->patients as $p)
                 <tr>
                     <td style="text-align: center; font-weight: bold;">{{ $loop->iteration }}</td>
-                    <td style="font-family: monospace; font-weight: bold; direction: ltr; text-align: right;">{{ $p->patient_code }}</td>
-                    <td style="font-family: monospace;">{{ $p->membership_number ?: '—' }}</td>
-                    <td><strong>{{ $p->full_name }}</strong></td>
-                    <td><bdi>{{ $p->hemophilia_type?->label() }}</bdi> / <bdi dir="ltr">{{ $p->blood_group?->value ?? '—' }}</bdi></td>
-                    <td style="font-family: monospace;">{{ $p->pivot->received_at ? \Carbon\Carbon::parse($p->pivot->received_at)->format('Y-m-d') : '—' }}</td>
-                    <td></td>
+                    @foreach($columns as $col)
+                        @if($col === 'signature')
+                            <td></td>
+                        @elseif($col === 'full_name')
+                            <td><strong>{{ \App\Services\AidPrintColumns::value($col, $p) }}</strong></td>
+                        @elseif($col === 'phone')
+                            <td style="font-family: monospace; direction: ltr; text-align: right;">{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
+                        @else
+                            <td @if(in_array($col, $mono, true)) style="font-family: monospace;" @endif>{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
+                        @endif
+                    @endforeach
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 10px; color: #94a3b8;">هیچ نەخۆشێک تۆمار نەکراوە.</td>
+                    <td colspan="{{ count($columns) + 1 }}" style="text-align: center; padding: 10px; color: #94a3b8;">هیچ نەخۆشێک تۆمار نەکراوە.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+
+    @if(filled($campaign->notes))
+        <div class="campaign-notes"><strong>تێبینی:</strong> {{ $campaign->notes }}</div>
+    @endif
 
     <x-print.signature />
 @endsection

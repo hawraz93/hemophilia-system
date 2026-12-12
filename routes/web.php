@@ -15,6 +15,7 @@ use App\Livewire\OfficialMailIndex;
 use App\Livewire\PatientForm;
 use App\Livewire\PatientIndex;
 use App\Livewire\PatientShow;
+use App\Livewire\PrintSettings;
 use App\Livewire\ReportIndex;
 use App\Livewire\UserIndex;
 use App\Livewire\UserProfile;
@@ -102,4 +103,5 @@ Route::middleware('auth')->group(function () {
 
     // Admin Only
     Route::get('/users', UserIndex::class)->name('users.index')->middleware('can:manage-users');
+    Route::get('/print-settings', PrintSettings::class)->name('print-settings')->middleware('can:manage-users');
 });

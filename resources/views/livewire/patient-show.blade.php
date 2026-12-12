@@ -183,6 +183,10 @@
                             <strong class="text-slate-800 dark:text-white">{{ $patient->grandfather_name }}</strong>
                         </div>
                         <div>
+                            <span class="text-xs text-slate-400 block font-bold">ناوی سیانی دایک</span>
+                            <strong class="text-slate-800 dark:text-white">{{ $patient->mother_name ?: '—' }}</strong>
+                        </div>
+                        <div>
                             <span class="text-xs text-slate-400 block font-bold">پلەی ئەندامێتی لە ناو ڕێکخراو</span>
                             <strong class="text-indigo-600 font-extrabold">{{ $patient->membership_type?->label() ?? 'ئەندامی ئاسایی' }}</strong>
                         </div>

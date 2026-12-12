@@ -41,6 +41,10 @@
                 <x-input wire:model="grandfather_name" label="ناوی باپیر *" placeholder="عەلی" />
             </div>
 
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <x-input wire:model="mother_name" label="ناوی سیانی دایک" placeholder="ناوی دایک + باوکی دایک + باپیری دایک" />
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-5">
                 <x-native-select wire:model="gender" label="ڕەگەز">
                     <option value="male">نێر (Male)</option>
