@@ -4,9 +4,8 @@
 ])
 
 @push('styles')
-    @page { size: A4 landscape; margin: 10mm 12mm; }
-    .page { width: 297mm; min-height: 210mm; }
-    @media print { .page { width: auto; min-height: 185mm; } }
+    /* Portrait matches what phones/Letter printers use, so page breaks are predictable. */
+    @page { size: A4 portrait; margin: 10mm 12mm; }
     .campaign-notes { margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; line-height: 1.8; break-inside: avoid; page-break-inside: avoid; }
     .campaign-notes strong { color: #b91c1c; }
 @endpush
