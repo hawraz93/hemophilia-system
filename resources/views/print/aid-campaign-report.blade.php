@@ -5,7 +5,15 @@
 
 @push('styles')
     /* Portrait matches what phones/Letter printers use, so page breaks are predictable. */
-    @page { size: A4 portrait; margin: 10mm 12mm; }
+    @page { size: A4 portrait; margin: 8mm 10mm; }
+    /* Compact so ~25 rows + signature + footer fit one page even on Letter. */
+    @media print { .page { min-height: 0; } }
+    table.print-table { font-size: 9.5px; }
+    table.print-table th, table.print-table td { padding: 2px 5px; }
+    .meta-grid { margin: 6px 0; padding: 4px 8px; font-size: 10px; }
+    .signature-row { margin-top: 8px; }
+    .signature-img { height: 18mm; }
+    .print-footer { margin-top: 5mm; }
     .campaign-notes { margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; line-height: 1.8; break-inside: avoid; page-break-inside: avoid; }
     .campaign-notes strong { color: #b91c1c; }
 @endpush
