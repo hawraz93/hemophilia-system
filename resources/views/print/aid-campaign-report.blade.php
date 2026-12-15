@@ -7,7 +7,7 @@
     <x-print.letterhead
         title="ڕاپۆرتی دابەشکردنی هاوکاری"
         subtitle="Official Aid Distribution List"
-        :number="'CAM-' . $campaign->campaign_date->format('Y') . '-' . str_pad($campaign->id, 4, '0', STR_PAD_LEFT)"
+        :number="$campaign->report_number"
     />
 
     @php
@@ -30,9 +30,10 @@
         <thead>
             <tr>
                 <th style="width: 28px; text-align: center;">#</th>
-                <th>کۆدی نەخۆش</th>
                 <th>ژمارەی ئەندامێتی</th>
                 <th>ناوی تەواوی نەخۆش</th>
+                <th>قەزا</th>
+                <th>گەڕەک</th>
                 <th>جۆری نەخۆشی / گروپی خوێن</th>
                 <th>بەرواری وەرگرتن</th>
                 <th style="width: 90px; text-align: center;">واژۆی وەرگر</th>
@@ -42,16 +43,17 @@
             @forelse($campaign->patients as $p)
                 <tr>
                     <td style="text-align: center; font-weight: bold;">{{ $loop->iteration }}</td>
-                    <td style="font-family: monospace; font-weight: bold; direction: ltr; text-align: right;">{{ $p->patient_code }}</td>
                     <td style="font-family: monospace;">{{ $p->membership_number ?: '—' }}</td>
                     <td><strong>{{ $p->full_name }}</strong></td>
+                    <td>{{ $p->district ?: '—' }}</td>
+                    <td>{{ $p->neighborhood ?: '—' }}</td>
                     <td><bdi>{{ $p->hemophilia_type?->label() }}</bdi> / <bdi dir="ltr">{{ $p->blood_group?->value ?? '—' }}</bdi></td>
-                    <td style="font-family: monospace;">{{ $p->pivot->received_at ? \Carbon\Carbon::parse($p->pivot->received_at)->format('Y-m-d') : '—' }}</td>
+                    <td style="font-family: monospace; white-space: nowrap;">{{ $p->pivot->received_at ? \Carbon\Carbon::parse($p->pivot->received_at)->format('Y-m-d') : '—' }}</td>
                     <td></td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 10px; color: #94a3b8;">هیچ نەخۆشێک تۆمار نەکراوە.</td>
+                    <td colspan="8" style="text-align: center; padding: 10px; color: #94a3b8;">هیچ نەخۆشێک تۆمار نەکراوە.</td>
                 </tr>
             @endforelse
         </tbody>

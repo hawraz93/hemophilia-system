@@ -78,8 +78,9 @@
             <table class="w-full text-end text-sm">
                 <thead class="bg-slate-50 dark:bg-slate-700/50 text-slate-500 font-bold border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                        <th class="p-3.5">کۆد</th>
                         <th class="p-3.5">ناوی تەواو</th>
+                        <th class="p-3.5">قەزا</th>
+                        <th class="p-3.5">گەڕەک</th>
                         <th class="p-3.5">ژ. ئەندامێتی</th>
                         <th class="p-3.5">پەیوەندخوازە بە</th>
                         <th class="p-3.5">جۆری هیمۆفیلیا</th>
@@ -92,9 +93,6 @@
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse($patients as $patient)
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition">
-                            <td class="p-3.5 font-mono font-bold text-slate-600 dark:text-slate-300">
-                                {{ $patient->patient_code }}
-                            </td>
                             <td class="p-3.5 font-bold text-slate-900 dark:text-white">
                                 <a href="{{ route('patients.show', $patient) }}" class="hover:text-rose-600 transition">
                                     {{ $patient->full_name }}
@@ -102,6 +100,12 @@
                                 @if($patient->hiwa_code)
                                     <span class="block text-[10px] text-slate-400 font-normal font-mono">هیوا: {{ $patient->hiwa_code }}</span>
                                 @endif
+                            </td>
+                            <td class="p-3.5 text-slate-600 dark:text-slate-300">
+                                {{ $patient->district ?: '—' }}
+                            </td>
+                            <td class="p-3.5 text-slate-600 dark:text-slate-300">
+                                {{ $patient->neighborhood ?: '—' }}
                             </td>
                             <td class="p-3.5 font-mono text-slate-600 dark:text-slate-300">
                                 {{ $patient->membership_number ?? '—' }}
@@ -147,7 +151,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="p-8 text-center text-slate-400">هیچ نەخۆشێک نەدۆزرایەوە.</td>
+                            <td colspan="10" class="p-8 text-center text-slate-400">هیچ نەخۆشێک نەدۆزرایەوە.</td>
                         </tr>
                     @endforelse
                 </tbody>

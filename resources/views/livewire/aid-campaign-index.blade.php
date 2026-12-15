@@ -124,6 +124,10 @@
                             <x-icon name="printer" class="w-4 h-4" />
                             <span>ڕاپۆرت</span>
                         </a>
+                        <a href="{{ route('aid-campaigns.word', $camp) }}" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 font-bold text-xs hover:bg-sky-100 transition flex items-center gap-1" title="داگرتنی ڕاپۆرتی دابەشکردن بە Word">
+                            <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                            <span>Word</span>
+                        </a>
                         @can('edit-records')
                             <button wire:click="editCampaign({{ $camp->id }})" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="دەستکاریکردن">
                                 <x-icon name="pencil-square" class="w-4 h-4" />
@@ -303,6 +307,10 @@
                     <a href="{{ route('aid-campaigns.print', $selectedCampaign) }}" target="_blank" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-indigo-600/20">
                         <x-icon name="printer" class="w-4 h-4" />
                         <span>پرینتی ڕاپۆرتی فەرمی کەمپین (A4 List)</span>
+                    </a>
+                    <a href="{{ route('aid-campaigns.word', $selectedCampaign) }}" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-sky-600/20">
+                        <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                        <span>داگرتنی ڕاپۆرت بە Word</span>
                     </a>
                     <a href="{{ route('aid-campaigns.non-recipients.print', $selectedCampaign) }}" target="_blank" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-amber-500/20">
                         <x-icon name="printer" class="w-4 h-4" />

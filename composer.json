@@ -16,6 +16,7 @@
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.3",
+        "phpoffice/phpword": "^1.4",
         "wireui/wireui": "dev-feature/rtl-ltr-support as 2.6.0"
     },
     "require-dev": {
