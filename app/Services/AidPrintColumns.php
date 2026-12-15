@@ -6,7 +6,7 @@ use App\Models\Patient;
 use App\Models\Setting;
 
 /**
- * Which columns the aid-distribution print sheet shows, and in what order.
+ * Which columns the aid-distribution report (print and Word) shows, and in what order.
  * The admin edits this on the print settings page; it is stored in the settings table.
  */
 class AidPrintColumns
@@ -22,6 +22,8 @@ class AidPrintColumns
         return [
             'full_name' => ['ناوی سیانی', true],
             'membership_number' => ['ژ.ئەندامێتی', true],
+            'district' => ['قەزا', true],
+            'neighborhood' => ['گەڕەک', true],
             'address' => ['ناونیشان', true],
             'phone' => ['ژمارەی مۆبایل', true],
             'received_at' => ['بەرواری وەرگرتن', true],
@@ -100,6 +102,8 @@ class AidPrintColumns
         return match ($key) {
             'full_name' => (string) $p->full_name,
             'membership_number' => $p->membership_number ?: '—',
+            'district' => $p->district ?: '—',
+            'neighborhood' => $p->neighborhood ?: '—',
             'address' => $p->address ?: '—',
             'phone' => $p->phone ?: '—',
             'received_at' => $p->pivot?->received_at ? \Carbon\Carbon::parse($p->pivot->received_at)->format('Y-m-d') : '—',

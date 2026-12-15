@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Livewire\ActivityIndex;
 use App\Livewire\AidCampaignIndex;
 use App\Livewire\GuidelineIndex;
+use App\Livewire\PatientIndex;
 use App\Livewire\PatientShow;
 use App\Models\Activity;
 use App\Models\Assistance;
@@ -17,8 +18,10 @@ use App\Models\MembershipPayment;
 use App\Models\Patient;
 use App\Models\User;
 use App\Services\AidDistributionService;
+use App\Services\AidPrintColumns;
 use App\Services\CodeGenerator;
 use App\Services\FinanceSummary;
+use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -26,6 +29,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
+use ZipArchive;
 
 class ClientFeedbackTest extends TestCase
 {
@@ -84,9 +88,100 @@ class ClientFeedbackTest extends TestCase
         $response = $this->get(route('aid-campaigns.print', $campaign))->assertOk();
 
         foreach ($patients as $p) {
-            $response->assertSee($p->full_name);
+            $response->assertSee("<strong>{$p->full_name}</strong>", false);
         }
         $response->assertSee('2026-08-22');
+    }
+
+    public function test_lists_and_aid_reports_show_district_and_neighborhood_instead_of_the_code(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Staff));
+        $campaign = $this->makeCampaign(5);
+
+        $given = $this->makePatient(['full_name' => 'Given One', 'district' => 'Chamchamal', 'neighborhood' => 'Azadi']);
+        $missed = $this->makePatient(['full_name' => 'Missed One', 'district' => 'Dukan', 'neighborhood' => 'Nawroz']);
+        AidDistributionService::distribute($campaign, $given, '2026-08-22');
+
+        $this->get(route('aid-campaigns.print', $campaign))
+            ->assertOk()
+            ->assertSeeInOrder(['Given One', 'Chamchamal', 'Azadi'])
+            ->assertDontSee($given->patient_code);
+
+        $this->get(route('aid-campaigns.non-recipients.print', $campaign))
+            ->assertOk()
+            ->assertSeeInOrder(['Missed One', 'Dukan', 'Nawroz'])
+            ->assertDontSee($missed->patient_code);
+
+        // The code is hidden from the list but can still be searched for
+        Livewire::test(PatientIndex::class)
+            ->assertSeeInOrder(['Given One', 'Chamchamal', 'Azadi'])
+            ->assertDontSee($given->patient_code)
+            ->set('search', $missed->patient_code)
+            ->assertSee('Missed One')
+            ->assertDontSee('Given One');
+
+        $export = Livewire::test(PatientIndex::class)->call('exportExcel')->assertFileDownloaded();
+        $excel = base64_decode($export->effects['download']['content']);
+        $this->assertStringContainsString('<td>Chamchamal</td><td>Azadi</td>', $excel);
+        $this->assertStringNotContainsString($given->patient_code, $excel);
+    }
+
+    public function test_aid_report_downloads_as_word(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Staff));
+        $campaign = $this->makeCampaign(5, ['title' => 'Food & <Oil>']);
+        $patient = $this->makePatient(['full_name' => 'Given & One', 'district' => 'Chamchamal', 'neighborhood' => 'Azadi']);
+        AidDistributionService::distribute($campaign, $patient, '2026-08-22');
+
+        $response = $this->get(route('aid-campaigns.word', $campaign))
+            ->assertOk()
+            ->assertDownload("aid-distribution-{$campaign->report_number}.docx");
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
+        $xml = $zip->getFromName('word/document.xml');
+        $media = array_filter(array_map(fn ($i) => $zip->getNameIndex($i), range(0, $zip->numFiles - 1)), fn ($name) => str_starts_with($name, 'word/media/'));
+        $zip->close();
+
+        $document = new DOMDocument;
+        $this->assertTrue($document->loadXML($xml), 'document.xml must be valid XML even with "&" in the data');
+        foreach (['Food & <Oil>', 'Given & One', 'Chamchamal', 'Azadi', '2026-08-22'] as $text) {
+            $this->assertStringContainsString($text, $document->textContent);
+        }
+        $this->assertStringNotContainsString($patient->patient_code, $document->textContent);
+
+        // Only the logo: no signature or stamp image in a file anyone can edit
+        $this->assertCount(1, $media);
+    }
+
+    public function test_word_report_follows_the_admin_print_columns(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Admin));
+        $campaign = $this->makeCampaign(5, ['notes' => 'Collect with ID card']);
+        $patient = $this->makePatient(['district' => 'Chamchamal', 'phone' => '07709998877', 'mother_name' => 'Shirin Omar Hama']);
+        AidDistributionService::distribute($campaign, $patient, '2026-08-22');
+
+        $shown = ['mother_name', 'full_name', 'district', 'signature'];
+        AidPrintColumns::save(array_merge(
+            array_map(fn ($key) => ['key' => $key, 'enabled' => true], $shown),
+            array_map(fn ($key) => ['key' => $key, 'enabled' => false], array_diff(array_keys(AidPrintColumns::definitions()), $shown)),
+        ));
+
+        $file = $this->get(route('aid-campaigns.word', $campaign))->assertOk()->baseResponse->getFile();
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($file->getPathname()));
+        $text = strip_tags($zip->getFromName('word/document.xml'));
+        $zip->close();
+
+        $this->assertLessThan(strpos($text, $patient->full_name), strpos($text, 'Shirin Omar Hama'), 'columns keep the admin order');
+        $this->assertStringContainsString('Chamchamal', $text);
+        $this->assertStringContainsString('Collect with ID card', $text);
+        $this->assertStringNotContainsString('07709998877', $text);
+    }
+
+    public function test_aid_word_report_needs_login(): void
+    {
+        $this->get(route('aid-campaigns.word', $this->makeCampaign(5)))->assertRedirect(route('login'));
     }
 
     public function test_aid_report_shows_address_phone_and_campaign_notes(): void
@@ -175,8 +270,8 @@ class ClientFeedbackTest extends TestCase
 
         $this->get(route('aid-campaigns.non-recipients.print', $campaign))
             ->assertOk()
-            ->assertSeeInOrder([$never->patient_code, $gotEarlierOld->patient_code, $gotEarlierRecent->patient_code])
-            ->assertDontSee($gotThis->patient_code)
+            ->assertSeeInOrder([$never->full_name, $gotEarlierOld->full_name, $gotEarlierRecent->full_name])
+            ->assertDontSee($gotThis->full_name)
             ->assertSee('2026-05-02');
     }
 

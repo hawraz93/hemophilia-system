@@ -72,7 +72,6 @@ class PatientIndex extends Component
         $patients = $this->filteredQuery()->get();
 
         $headers = [
-            'کۆدی نەخۆش',
             'ناوی تەواو',
             'ژ. ئەندامێتی',
             'پلەی ئەندامێتی',
@@ -82,14 +81,15 @@ class PatientIndex extends Component
             'گروپی خوێن',
             'کارتی دەنگدان',
             'کارتی نیشتمانی',
-            'شوێنی نیشتەجێبوون',
+            'پارێزگا',
+            'قەزا',
+            'گەڕەک',
             'دۆخی ئەندام',
         ];
 
         $rows = [];
         foreach ($patients as $p) {
             $rows[] = [
-                $p->patient_code,
                 $p->full_name,
                 $p->membership_number ?? '—',
                 $p->membership_type?->label() ?? 'ئەندامی ئاسایی',
@@ -99,7 +99,9 @@ class PatientIndex extends Component
                 $p->blood_group?->value ?? '—',
                 $p->voting_card_number ?? '—',
                 $p->national_id ?? '—',
-                $p->governorate . ' - ' . $p->district,
+                $p->governorate ?: '—',
+                $p->district ?: '—',
+                $p->neighborhood ?: '—',
                 $p->list_status->label(),
             ];
         }

@@ -22,6 +22,7 @@ use App\Livewire\UserProfile;
 use App\Models\AssistanceCampaign;
 use App\Models\OfficialMail;
 use App\Models\Patient;
+use App\Services\AidCampaignWordReport;
 use App\Services\AidDistributionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -90,6 +91,11 @@ Route::middleware('auth')->group(function () {
         $campaign->load(['patients' => fn ($q) => $q->orderBy('assistance_campaign_patients.received_at')->orderBy('patients.id')]);
         return view('print.aid-campaign-report', compact('campaign'));
     })->name('aid-campaigns.print');
+
+    Route::get('/aid-campaigns/{campaign}/word', function (AssistanceCampaign $campaign) {
+        $campaign->load(['patients' => fn ($q) => $q->orderBy('assistance_campaign_patients.received_at')->orderBy('patients.id')]);
+        return AidCampaignWordReport::download($campaign);
+    })->name('aid-campaigns.word');
 
     Route::get('/aid-campaigns/{campaign}/non-recipients/print', function (AssistanceCampaign $campaign) {
         $patients = AidDistributionService::nonRecipientsQuery($campaign)->get();

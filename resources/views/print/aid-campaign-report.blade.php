@@ -22,7 +22,7 @@
     <x-print.letterhead
         title="ڕاپۆرتی دابەشکردنی هاوکاری"
         subtitle="Official Aid Distribution List"
-        :number="'CAM-' . $campaign->campaign_date->format('Y') . '-' . str_pad($campaign->id, 4, '0', STR_PAD_LEFT)"
+        :number="$campaign->report_number"
     />
 
     @php
@@ -65,9 +65,9 @@
                         @elseif($col === 'full_name')
                             <td><strong>{{ \App\Services\AidPrintColumns::value($col, $p) }}</strong></td>
                         @elseif($col === 'phone')
-                            <td style="font-family: monospace; direction: ltr; text-align: right;">{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
+                            <td style="font-family: monospace; direction: ltr; text-align: right; white-space: nowrap;">{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
                         @else
-                            <td @if(in_array($col, $mono, true)) style="font-family: monospace;" @endif>{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
+                            <td @if(in_array($col, $mono, true)) style="font-family: monospace; white-space: nowrap;" @endif>{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
                         @endif
                     @endforeach
                 </tr>

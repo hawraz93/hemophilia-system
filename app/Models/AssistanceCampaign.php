@@ -54,6 +54,12 @@ class AssistanceCampaign extends Model
         return $this->hasMany(Assistance::class, 'campaign_id');
     }
 
+    /** Reference number shown on the printed and Word reports, e.g. CAM-2026-0001. */
+    public function getReportNumberAttribute(): string
+    {
+        return 'CAM-' . $this->campaign_date->format('Y') . '-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
+
     /** Units still in the store (received quantity minus what has been handed out). */
     public function getRemainingCountAttribute(): int
     {
