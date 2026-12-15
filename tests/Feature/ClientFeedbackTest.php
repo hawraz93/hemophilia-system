@@ -18,6 +18,7 @@ use App\Models\MembershipPayment;
 use App\Models\Patient;
 use App\Models\User;
 use App\Services\AidDistributionService;
+use App\Services\AidPrintColumns;
 use App\Services\CodeGenerator;
 use App\Services\FinanceSummary;
 use DOMDocument;
@@ -153,9 +154,99 @@ class ClientFeedbackTest extends TestCase
         $this->assertCount(1, $media);
     }
 
+    public function test_word_report_follows_the_admin_print_columns(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Admin));
+        $campaign = $this->makeCampaign(5, ['notes' => 'Collect with ID card']);
+        $patient = $this->makePatient(['district' => 'Chamchamal', 'phone' => '07709998877', 'mother_name' => 'Shirin Omar Hama']);
+        AidDistributionService::distribute($campaign, $patient, '2026-08-22');
+
+        $shown = ['mother_name', 'full_name', 'district', 'signature'];
+        AidPrintColumns::save(array_merge(
+            array_map(fn ($key) => ['key' => $key, 'enabled' => true], $shown),
+            array_map(fn ($key) => ['key' => $key, 'enabled' => false], array_diff(array_keys(AidPrintColumns::definitions()), $shown)),
+        ));
+
+        $file = $this->get(route('aid-campaigns.word', $campaign))->assertOk()->baseResponse->getFile();
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($file->getPathname()));
+        $text = strip_tags($zip->getFromName('word/document.xml'));
+        $zip->close();
+
+        $this->assertLessThan(strpos($text, $patient->full_name), strpos($text, 'Shirin Omar Hama'), 'columns keep the admin order');
+        $this->assertStringContainsString('Chamchamal', $text);
+        $this->assertStringContainsString('Collect with ID card', $text);
+        $this->assertStringNotContainsString('07709998877', $text);
+    }
+
     public function test_aid_word_report_needs_login(): void
     {
         $this->get(route('aid-campaigns.word', $this->makeCampaign(5)))->assertRedirect(route('login'));
+    }
+
+    public function test_aid_report_shows_address_phone_and_campaign_notes(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Staff));
+        $campaign = $this->makeCampaign(5);
+        $campaign->update(['notes' => 'Collect with ID card']);
+        $patient = $this->makePatient(['address' => 'Raparin district', 'phone' => '07709998877']);
+        AidDistributionService::distribute($campaign, $patient, '2026-08-22');
+
+        $this->get(route('aid-campaigns.print', $campaign))
+            ->assertOk()
+            ->assertSee('Raparin district')
+            ->assertSee('07709998877')
+            ->assertSee('Collect with ID card');
+    }
+
+    public function test_admin_controls_aid_print_columns(): void
+    {
+        $campaign = $this->makeCampaign(5);
+        $patient = $this->makePatient(['address' => 'Raparin district', 'mother_name' => 'Shirin Omar Hama']);
+
+        $this->actingAs($this->makeUser(UserRole::Staff));
+        $this->get(route('print-settings'))->assertForbidden();
+        AidDistributionService::distribute($campaign, $patient, '2026-08-22');
+
+        $admin = $this->makeUser(UserRole::Admin);
+        $this->actingAs($admin);
+
+        $rows = collect(\App\Services\AidPrintColumns::rows())->map(function ($r) {
+            // hide address and signature (signature is required, so it must stay), show mother name
+            if ($r['key'] === 'address') { $r['enabled'] = false; }
+            if ($r['key'] === 'signature') { $r['enabled'] = false; }
+            if ($r['key'] === 'mother_name') { $r['enabled'] = true; }
+            return $r;
+        })->all();
+
+        Livewire::test(\App\Livewire\PrintSettings::class)
+            ->set('rows', $rows)
+            ->call('save');
+
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $admin->id, 'auditable_type' => \App\Models\Setting::class]);
+        $this->assertContains('signature', \App\Services\AidPrintColumns::enabled());
+
+        $this->get(route('aid-campaigns.print', $campaign))
+            ->assertOk()
+            ->assertDontSee('Raparin district')
+            ->assertSee('Shirin Omar Hama')
+            ->assertSee('واژۆی وەرگر');
+    }
+
+    public function test_patient_form_saves_mother_name(): void
+    {
+        $this->actingAs($this->makeUser(UserRole::Staff));
+
+        Livewire::test(\App\Livewire\PatientForm::class)
+            ->set('first_name', 'Aram')
+            ->set('father_name', 'Kawa')
+            ->set('grandfather_name', 'Ali')
+            ->set('mother_name', 'Shirin Omar Hama')
+            ->set('phone', '07705554433')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Shirin Omar Hama', Patient::where('phone', '07705554433')->value('mother_name'));
     }
 
     public function test_patients_left_out_of_an_aid_are_listed_by_priority_and_printable(): void

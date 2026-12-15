@@ -18,6 +18,7 @@ class PatientForm extends Component
     public string $first_name = '';
     public string $father_name = '';
     public string $grandfather_name = '';
+    public ?string $mother_name = null;
     public ?string $patient_code = null;
     public ?string $hiwa_code = null;
     public ?string $membership_number = null;
@@ -59,6 +60,7 @@ class PatientForm extends Component
             $this->first_name = $patient->first_name;
             $this->father_name = $patient->father_name;
             $this->grandfather_name = $patient->grandfather_name;
+            $this->mother_name = $patient->mother_name;
             $this->hiwa_code = $patient->hiwa_code;
             $this->membership_number = $patient->membership_number;
             $this->membership_type = $patient->membership_type?->value ?? 'ordinary';
@@ -112,6 +114,7 @@ class PatientForm extends Component
             'first_name' => 'required|string|max:100',
             'father_name' => 'required|string|max:100',
             'grandfather_name' => 'required|string|max:100',
+            'mother_name' => 'nullable|string|max:150',
             'phone' => 'required|string|max:20',
             'hemophilia_type' => 'required|string',
             'membership_number' => [
@@ -133,6 +136,7 @@ class PatientForm extends Component
             'first_name' => $this->first_name,
             'father_name' => $this->father_name,
             'grandfather_name' => $this->grandfather_name,
+            'mother_name' => $this->mother_name ?: null,
             'full_name' => $fullName,
             'hiwa_code' => $this->hiwa_code,
             'membership_number' => $this->membership_number ?: null,

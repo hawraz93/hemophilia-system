@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\AssistanceCampaign;
-use Carbon\Carbon;
 use PhpOffice\PhpWord\Element\AbstractContainer;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
@@ -24,17 +23,33 @@ class AidCampaignWordReport
 
     private const GREY = '475569';
 
-    /** Column headings and widths in twips; together they fill an A4 page between its margins. */
-    private const COLUMNS = [
-        '#' => 450,
-        'ژمارەی ئەندامێتی' => 1100,
-        'ناوی تەواوی نەخۆش' => 2450,
-        'قەزا' => 1350,
-        'گەڕەک' => 1450,
-        'جۆری نەخۆشی / گروپی خوێن' => 1650,
-        'بەرواری وەرگرتن' => 1150,
-        'واژۆی وەرگر' => 950,
+    /** Usable width of an A4 page between the margins, in twips. */
+    private const PAGE_WIDTH = 10550;
+
+    private const INDEX_WIDTH = 450;
+
+    /** Columns whose content must stay on one line keep this width (twips). */
+    private const FIXED_WIDTHS = [
+        'membership_number' => 1150,
+        'phone' => 1250,
+        'received_at' => 1150,
+        'signature' => 950,
+        'patient_code' => 1500,
+        'blood_group' => 750,
     ];
+
+    /** Text columns may wrap; they share the remaining width in these proportions. */
+    private const TEXT_WEIGHTS = [
+        'full_name' => 2450,
+        'mother_name' => 2200,
+        'district' => 1350,
+        'neighborhood' => 1450,
+        'address' => 1900,
+        'hemophilia_type' => 1400,
+    ];
+
+    /** Numbers and dates, written left-to-right. */
+    private const LTR_COLUMNS = ['membership_number', 'phone', 'received_at', 'patient_code', 'blood_group'];
 
     public static function download(AssistanceCampaign $campaign): BinaryFileResponse
     {
@@ -72,6 +87,7 @@ class AidCampaignWordReport
         self::letterhead($section, $campaign);
         self::summary($section, $campaign);
         self::recipients($section, $campaign);
+        self::notes($section, $campaign);
         self::signature($section);
 
         $footer = $section->addFooter();
@@ -133,54 +149,92 @@ class AidCampaignWordReport
         $section->addTextBreak();
     }
 
+    /** Same columns and order as the printed report (chosen by the admin on the print settings page). */
     private static function recipients(AbstractContainer $section, AssistanceCampaign $campaign): void
     {
-        $widths = array_values(self::COLUMNS);
+        $columns = AidPrintColumns::enabled();
+        $widths = self::columnWidths($columns);
         $table = $section->addTable(self::gridStyle());
 
         // Heading row repeats on every page
         $table->addRow(null, ['tblHeader' => true, 'cantSplit' => true]);
-        foreach (self::COLUMNS as $heading => $width) {
-            self::rtl($table->addCell($width, ['bgColor' => 'F1F5F9', 'valign' => 'center']), $heading, ['bold' => true]);
+        $heading = ['bgColor' => 'F1F5F9', 'valign' => 'center'];
+        self::rtl($table->addCell(self::INDEX_WIDTH, $heading), '#', ['bold' => true, 'size' => 8]);
+        foreach ($columns as $column) {
+            self::rtl($table->addCell($widths[$column], $heading), AidPrintColumns::label($column), ['bold' => true, 'size' => 8]);
         }
 
         if ($campaign->patients->isEmpty()) {
             $table->addRow();
-            self::rtl($table->addCell(array_sum($widths), ['gridSpan' => count($widths)]), 'هیچ نەخۆشێک تۆمار نەکراوە.', [], Jc::CENTER);
+            self::rtl($table->addCell(self::PAGE_WIDTH, ['gridSpan' => count($columns) + 1]), 'هیچ نەخۆشێک تۆمار نەکراوە.', [], Jc::CENTER);
 
             return;
         }
 
         foreach ($campaign->patients as $i => $patient) {
-            $table->addRow(420, ['cantSplit' => true]);
-            $cells = array_map(fn ($width) => $table->addCell($width, ['valign' => 'center']), $widths);
+            $table->addRow(360, ['cantSplit' => true]);
+            self::ltr($table->addCell(self::INDEX_WIDTH, ['valign' => 'center']), (string) ($i + 1), ['size' => 8]);
 
-            self::ltr($cells[0], (string) ($i + 1));
-            self::ltr($cells[1], $patient->membership_number ?: '—');
-            self::rtl($cells[2], $patient->full_name, ['bold' => true]);
-            self::rtl($cells[3], $patient->district ?: '—');
-            self::rtl($cells[4], $patient->neighborhood ?: '—');
+            foreach ($columns as $column) {
+                $cell = $table->addCell($widths[$column], ['valign' => 'center']);
+                $value = AidPrintColumns::value($column, $patient);
 
-            $type = $cells[5]->addTextRun(['bidi' => true]);
-            $type->addText(($patient->hemophilia_type?->label() ?? '—').' / ', ['rtl' => true]);
-            $type->addText($patient->blood_group?->value ?? '—');
-
-            self::ltr($cells[6], $patient->pivot->received_at ? Carbon::parse($patient->pivot->received_at)->format('Y-m-d') : '—');
-            self::rtl($cells[7], '');
+                if (in_array($column, self::LTR_COLUMNS, true)) {
+                    self::ltr($cell, $value, ['size' => 8]);
+                } else {
+                    self::rtl($cell, $value, ['size' => 8, 'bold' => $column === 'full_name']);
+                }
+            }
         }
     }
 
+    /**
+     * @param  array<int, string>  $columns
+     * @return array<string, int>
+     */
+    private static function columnWidths(array $columns): array
+    {
+        $fixed = array_intersect_key(self::FIXED_WIDTHS, array_flip($columns));
+        $text = array_diff($columns, array_keys($fixed));
+
+        $weights = [];
+        foreach ($text as $column) {
+            $weights[$column] = self::TEXT_WEIGHTS[$column] ?? 1400;
+        }
+
+        $available = self::PAGE_WIDTH - self::INDEX_WIDTH - array_sum($fixed);
+        $total = array_sum($weights);
+
+        return $fixed + array_map(fn ($weight) => intdiv($available * $weight, $total), $weights);
+    }
+
+    private static function notes(AbstractContainer $section, AssistanceCampaign $campaign): void
+    {
+        if (blank($campaign->notes)) {
+            return;
+        }
+
+        $section->addTextBreak();
+        self::rtl($section, 'تێبینی:', ['bold' => true, 'color' => self::RED]);
+        foreach (preg_split('/\R/u', $campaign->notes) as $line) {
+            self::rtl($section, $line);
+        }
+    }
+
+    /**
+     * Paragraphs rather than a table: Word needs an empty line after a closing table,
+     * which can spill over into a blank last page.
+     */
     private static function signature(AbstractContainer $section): void
     {
-        $section->addTextBreak(2);
+        // In right-to-left paragraphs "left" is the starting (right-hand) side, so this puts the block on the left
+        $block = ['bidi' => true, 'alignment' => Jc::CENTER, 'indentation' => ['left' => 5800], 'keepNext' => true];
 
-        // Second cell of a right-to-left table, so the block sits on the left like the printed report
-        $table = $section->addTable(['bidiVisual' => true, 'layout' => 'fixed']);
-        $table->addRow(1500, ['cantSplit' => true]);
-        $table->addCell(5800);
-        $cell = $table->addCell(4750, ['valign' => 'bottom']);
-        self::rtl($cell, config('org.president_name'), ['bold' => true, 'size' => 10], Jc::CENTER);
-        self::rtl($cell, config('org.president_title'), ['size' => 8, 'color' => self::GREY], Jc::CENTER);
+        for ($i = 0; $i < 5; $i++) {
+            $section->addText('', [], $block); // room for the hand signature
+        }
+        $section->addText(config('org.president_name'), ['rtl' => true, 'bold' => true, 'size' => 10], $block);
+        $section->addText(config('org.president_title'), ['rtl' => true, 'size' => 8, 'color' => self::GREY], ['keepNext' => false] + $block);
     }
 
     private static function gridStyle(): array
@@ -190,8 +244,8 @@ class AidCampaignWordReport
             'layout' => 'fixed',
             'borderSize' => 4,
             'borderColor' => 'CBD5E1',
-            'cellMarginTop' => 50,
-            'cellMarginBottom' => 50,
+            'cellMarginTop' => 30,
+            'cellMarginBottom' => 30,
             'cellMarginLeft' => 80,
             'cellMarginRight' => 80,
         ];
@@ -203,9 +257,9 @@ class AidCampaignWordReport
     }
 
     /** Numbers and dates: kept left-to-right so Word does not flip "2026-08-22" around. */
-    private static function ltr(AbstractContainer $container, string $text): void
+    private static function ltr(AbstractContainer $container, string $text, array $font = []): void
     {
-        $container->addText($text, [], ['bidi' => true]);
+        $container->addText($text, $font, ['bidi' => true]);
     }
 
     private static function labelled(AbstractContainer $container, string $label, string $value, bool $isRtl): void

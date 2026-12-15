@@ -3,6 +3,21 @@
     'printLabel' => 'چاپکردنی ڕاپۆرت (Print)',
 ])
 
+@push('styles')
+    /* Portrait matches what phones/Letter printers use, so page breaks are predictable. */
+    @page { size: A4 portrait; margin: 8mm 10mm; }
+    /* Compact so ~25 rows + signature + footer fit one page even on Letter. */
+    @media print { .page { min-height: 0; } }
+    table.print-table { font-size: 9.5px; }
+    table.print-table th, table.print-table td { padding: 2px 5px; }
+    .meta-grid { margin: 6px 0; padding: 4px 8px; font-size: 10px; }
+    .signature-row { margin-top: 8px; }
+    .signature-img { height: 18mm; }
+    .print-footer { margin-top: 5mm; }
+    .campaign-notes { margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px; font-size: 11px; line-height: 1.8; break-inside: avoid; page-break-inside: avoid; }
+    .campaign-notes strong { color: #b91c1c; }
+@endpush
+
 @section('content')
     <x-print.letterhead
         title="ڕاپۆرتی دابەشکردنی هاوکاری"
@@ -26,38 +41,47 @@
         <div>ماوە لە کۆگا: <strong>{{ max(0, $campaign->max_recipients - $distributed) }}</strong></div>
     </div>
 
+    @php
+        $columns = \App\Services\AidPrintColumns::enabled();
+        $mono = ['membership_number', 'phone', 'received_at', 'patient_code'];
+    @endphp
+
     <table class="print-table">
         <thead>
             <tr>
                 <th style="width: 28px; text-align: center;">#</th>
-                <th>ژمارەی ئەندامێتی</th>
-                <th>ناوی تەواوی نەخۆش</th>
-                <th>قەزا</th>
-                <th>گەڕەک</th>
-                <th>جۆری نەخۆشی / گروپی خوێن</th>
-                <th>بەرواری وەرگرتن</th>
-                <th style="width: 90px; text-align: center;">واژۆی وەرگر</th>
+                @foreach($columns as $col)
+                    <th @if($col === 'signature') style="width: 100px; text-align: center;" @endif>{{ \App\Services\AidPrintColumns::label($col) }}</th>
+                @endforeach
             </tr>
         </thead>
         <tbody>
             @forelse($campaign->patients as $p)
                 <tr>
                     <td style="text-align: center; font-weight: bold;">{{ $loop->iteration }}</td>
-                    <td style="font-family: monospace;">{{ $p->membership_number ?: '—' }}</td>
-                    <td><strong>{{ $p->full_name }}</strong></td>
-                    <td>{{ $p->district ?: '—' }}</td>
-                    <td>{{ $p->neighborhood ?: '—' }}</td>
-                    <td><bdi>{{ $p->hemophilia_type?->label() }}</bdi> / <bdi dir="ltr">{{ $p->blood_group?->value ?? '—' }}</bdi></td>
-                    <td style="font-family: monospace; white-space: nowrap;">{{ $p->pivot->received_at ? \Carbon\Carbon::parse($p->pivot->received_at)->format('Y-m-d') : '—' }}</td>
-                    <td></td>
+                    @foreach($columns as $col)
+                        @if($col === 'signature')
+                            <td></td>
+                        @elseif($col === 'full_name')
+                            <td><strong>{{ \App\Services\AidPrintColumns::value($col, $p) }}</strong></td>
+                        @elseif($col === 'phone')
+                            <td style="font-family: monospace; direction: ltr; text-align: right; white-space: nowrap;">{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
+                        @else
+                            <td @if(in_array($col, $mono, true)) style="font-family: monospace; white-space: nowrap;" @endif>{{ \App\Services\AidPrintColumns::value($col, $p) }}</td>
+                        @endif
+                    @endforeach
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" style="text-align: center; padding: 10px; color: #94a3b8;">هیچ نەخۆشێک تۆمار نەکراوە.</td>
+                    <td colspan="{{ count($columns) + 1 }}" style="text-align: center; padding: 10px; color: #94a3b8;">هیچ نەخۆشێک تۆمار نەکراوە.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+
+    @if(filled($campaign->notes))
+        <div class="campaign-notes"><strong>تێبینی:</strong> {{ $campaign->notes }}</div>
+    @endif
 
     <x-print.signature />
 @endsection

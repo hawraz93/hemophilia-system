@@ -32,6 +32,7 @@ class Patient extends Model
         'first_name',
         'father_name',
         'grandfather_name',
+        'mother_name',
         'full_name',
         'gender',
         'dob',
