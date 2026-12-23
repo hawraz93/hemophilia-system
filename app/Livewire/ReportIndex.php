@@ -8,10 +8,26 @@ use App\Models\Assistance;
 use App\Models\MembershipPayment;
 use App\Models\Patient;
 use App\Services\ExcelExporter;
+use App\Services\Word\TableWordReport;
 use Livewire\Component;
 
 class ReportIndex extends Component
 {
+    /** Titles of the report types, as on the selector buttons; also the Word file's heading. */
+    private const TITLES = [
+        'all_patients' => 'هەموو نەخۆشەکان',
+        'hemophilia_a' => 'هیمۆفیلیای A',
+        'hemophilia_b' => 'هیمۆفیلیای B',
+        'von_willebrand' => 'ڤۆن ویلی براند',
+        'other_bleeding' => 'خوێنبەربوونی تر',
+        'red_list' => 'لیستی سوور',
+        'incomplete_data' => 'داتای ناتەواو',
+        'assistance_summary' => 'ڕاپۆرتی هاوکاری',
+    ];
+
+    /** Headings of columns holding numbers, codes or dates, written left-to-right in Word. */
+    private const LTR_HEADERS = ['ژ. هاوکاری', 'بەروار', 'بڕی پارە (IQD)', 'کۆدی نەخۆش', 'ژمارەی مۆبایل', 'کارتی دەنگدان', 'کارتی نیشتمانی'];
+
     public string $reportType = 'all_patients';
 
     // Dynamic Column Selector for Patient Reports
@@ -53,6 +69,26 @@ class ReportIndex extends Component
 
     public function exportExcel()
     {
+        [$filename, $headers, $rows] = $this->exportData();
+
+        return ExcelExporter::export($filename, $headers, $rows);
+    }
+
+    public function exportWord()
+    {
+        [$filename, $headers, $rows] = $this->exportData();
+        $title = 'ڕاپۆرتی '.(self::TITLES[$this->reportType] ?? self::TITLES['all_patients']);
+
+        return TableWordReport::download($title, str_replace('_', '-', $filename), $headers, $rows, self::LTR_HEADERS);
+    }
+
+    /**
+     * Headings and rows of the selected report, shared by the Excel and Word exports.
+     *
+     * @return array{0: string, 1: array<int, string>, 2: array<int, array<int, mixed>>}
+     */
+    private function exportData(): array
+    {
         if (in_array($this->reportType, ['assistance_summary'])) {
             $data = Assistance::with('patient')->latest()->get();
             $headers = ['ژ. هاوکاری', 'ناوی نەخۆش', 'بەروار', 'جۆری هاوکاری', 'سەرچاوە', 'بڕی پارە (IQD)'];
@@ -67,7 +103,7 @@ class ReportIndex extends Component
                     $aid->amount,
                 ];
             }
-            return ExcelExporter::export('assistance_report', $headers, $rows);
+            return ['assistance_report', $headers, $rows];
         }
 
         $query = Patient::latest();
@@ -117,7 +153,7 @@ class ReportIndex extends Component
             $rows[] = $r;
         }
 
-        return ExcelExporter::export('patient_report', $headers, $rows);
+        return ['patient_report', $headers, $rows];
     }
 
     public function render()

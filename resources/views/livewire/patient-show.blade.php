@@ -64,6 +64,11 @@
                 <span>پرینتکردنی ڕاپۆرتی گشتی</span>
             </a>
 
+            <a href="{{ route('patients.summary-report.word', $patient) }}" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs hover:bg-sky-700 transition flex items-center gap-1.5 shadow">
+                <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                <span>ڕاپۆرتی گشتی بە Word</span>
+            </a>
+
             <!-- Support Letter Customization Button -->
             <button wire:click="$set('showSupportModal', true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition flex items-center gap-1.5 shadow">
                 <x-icon name="document-text" class="w-4 h-4" />
@@ -751,6 +756,14 @@
                 >
                     <x-icon name="printer" class="w-4 h-4" />
                     <span>چاپکردنی پشتگیری (A4 Print)</span>
+                </a>
+                <a
+                    x-bind:href="'{{ route('patients.support-letter.word', $patient) }}?recipient=' + encodeURIComponent($wire.letter_recipient) + '&subject=' + encodeURIComponent($wire.letter_subject) + '&ref_no=' + encodeURIComponent($wire.letter_number)"
+                    @click="open = false"
+                    class="px-5 py-2.5 rounded-xl bg-sky-600 text-white font-extrabold text-xs hover:bg-sky-700 transition flex items-center gap-2 shadow-md shadow-sky-600/30"
+                >
+                    <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                    <span>داگرتن بە Word</span>
                 </a>
             </div>
         </div>

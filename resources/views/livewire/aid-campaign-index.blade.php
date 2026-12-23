@@ -100,10 +100,16 @@
 
                     @php $missed = max(0, $totalPatients - $count); @endphp
                     @if($missed > 0)
-                        <a href="{{ route('aid-campaigns.non-recipients.print', $camp) }}" target="_blank" class="mt-3 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900 text-xs font-bold hover:bg-amber-100 transition">
-                            <span>⚠️ {{ $missed }} نەخۆش بەشیان نەدرا</span>
-                            <span class="flex items-center gap-1"><x-icon name="printer" class="w-4 h-4" /> لیست</span>
-                        </a>
+                        <div class="mt-3 flex items-stretch gap-1">
+                            <a href="{{ route('aid-campaigns.non-recipients.print', $camp) }}" target="_blank" class="flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+                                <span>⚠️ {{ $missed }} نەخۆش بەشیان نەدرا</span>
+                                <span class="flex items-center gap-1"><x-icon name="printer" class="w-4 h-4" /> لیست</span>
+                            </a>
+                            <a href="{{ route('aid-campaigns.non-recipients.word', $camp) }}" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900 text-xs font-bold hover:bg-amber-100 transition flex items-center gap-1" title="داگرتنی لیستی ئەوانەی بەشیان نەدرا بە Word">
+                                <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                                <span>Word</span>
+                            </a>
+                        </div>
                     @endif
 
                     @if($camp->amount_per_patient > 0)
@@ -315,6 +321,10 @@
                     <a href="{{ route('aid-campaigns.non-recipients.print', $selectedCampaign) }}" target="_blank" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-amber-500/20">
                         <x-icon name="printer" class="w-4 h-4" />
                         <span>پرینتی ئەوانەی بەشیان نەدرا</span>
+                    </a>
+                    <a href="{{ route('aid-campaigns.non-recipients.word', $selectedCampaign) }}" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
+                        <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                        <span>ئەوانەی بەشیان نەدرا بە Word</span>
                     </a>
                     </div>
 
