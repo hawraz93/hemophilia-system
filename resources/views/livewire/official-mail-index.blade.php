@@ -96,6 +96,10 @@
                                     <x-icon name="printer" class="w-4 h-4" />
                                 </a>
 
+                                <a href="{{ route('mails.word', $m) }}" class="p-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950 dark:text-sky-300 transition" title="داگرتنی نوسراو بە Word">
+                                    <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                                </a>
+
                                 @can('edit-records')
                                     <button wire:click="editMail({{ $m->id }})" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 transition" title="دەستکاریکردن">
                                         <x-icon name="pencil-square" class="w-4 h-4" />

@@ -5,10 +5,15 @@
             <p class="text-xs text-slate-500 mt-1">دروستکردنی ڕاپۆرتی تایبەتمەند بە دیاریکردنی ستوونە چاپکراوەکان لە لایەن ئەدمینەوە</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <button wire:click="exportExcel" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-emerald-600/20">
                 <x-icon name="arrow-down-tray" class="w-4 h-4" />
                 <span>داگرتن بە فایلی Excel (Excel Export)</span>
+            </button>
+
+            <button wire:click="exportWord" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-md shadow-sky-600/20">
+                <x-icon name="arrow-down-tray" class="w-4 h-4" />
+                <span>داگرتن بە فایلی Word</span>
             </button>
 
             <button onclick="window.print()" class="px-5 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-xs hover:bg-black transition flex items-center gap-2 shadow">

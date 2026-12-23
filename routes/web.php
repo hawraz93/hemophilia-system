@@ -22,8 +22,12 @@ use App\Livewire\UserProfile;
 use App\Models\AssistanceCampaign;
 use App\Models\OfficialMail;
 use App\Models\Patient;
-use App\Services\AidCampaignWordReport;
 use App\Services\AidDistributionService;
+use App\Services\Word\AidCampaignWordReport;
+use App\Services\Word\AidNonRecipientsWordReport;
+use App\Services\Word\OfficialMailWordReport;
+use App\Services\Word\PatientSummaryWordReport;
+use App\Services\Word\SupportLetterWordReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -76,16 +80,23 @@ Route::middleware('auth')->group(function () {
     })->name('patients.id-card');
 
     Route::get('/patients/{patient}/support-letter', function (Patient $patient, Request $request) {
-        $recipient = $request->query('recipient', 'لایەنی پەیوەندیدار');
-        $subject = $request->query('subject', 'نوسراوی پشتگیری');
-        $ref_no = $request->query('ref_no', 'SUP-' . date('Y') . '-' . str_pad($patient->id, 4, '0', STR_PAD_LEFT));
-        return view('print.support-letter', compact('patient', 'recipient', 'subject', 'ref_no'));
+        return view('print.support-letter', ['patient' => $patient] + SupportLetterWordReport::fields($patient, $request));
     })->name('patients.support-letter');
+
+    Route::get('/patients/{patient}/support-letter/word', function (Patient $patient, Request $request) {
+        $fields = SupportLetterWordReport::fields($patient, $request);
+        return SupportLetterWordReport::download($patient, $fields['recipient'], $fields['subject'], $fields['ref_no']);
+    })->name('patients.support-letter.word');
 
     Route::get('/patients/{patient}/summary-report', function (Patient $patient) {
         $patient->load(['assistances', 'medicalLogs', 'documents', 'contacts', 'membershipPayments']);
         return view('print.summary-report', compact('patient'));
     })->name('patients.summary-report');
+
+    Route::get('/patients/{patient}/summary-report/word', function (Patient $patient) {
+        $patient->load(['assistances', 'medicalLogs']);
+        return PatientSummaryWordReport::download($patient);
+    })->name('patients.summary-report.word');
 
     Route::get('/aid-campaigns/{campaign}/print', function (AssistanceCampaign $campaign) {
         $campaign->load(['patients' => fn ($q) => $q->orderBy('assistance_campaign_patients.received_at')->orderBy('patients.id')]);
@@ -103,9 +114,18 @@ Route::middleware('auth')->group(function () {
         return view('print.aid-campaign-non-recipients', compact('campaign', 'patients', 'distributed'));
     })->name('aid-campaigns.non-recipients.print');
 
+    Route::get('/aid-campaigns/{campaign}/non-recipients/word', function (AssistanceCampaign $campaign) {
+        $patients = AidDistributionService::nonRecipientsQuery($campaign)->get();
+        return AidNonRecipientsWordReport::download($campaign, $patients, $campaign->patients()->count());
+    })->name('aid-campaigns.non-recipients.word');
+
     Route::get('/mails/{mail}/print', function (OfficialMail $mail) {
         return view('print.official-mail-print', compact('mail'));
     })->name('mails.print');
+
+    Route::get('/mails/{mail}/word', function (OfficialMail $mail) {
+        return OfficialMailWordReport::download($mail);
+    })->name('mails.word');
 
     // Admin Only
     Route::get('/users', UserIndex::class)->name('users.index')->middleware('can:manage-users');

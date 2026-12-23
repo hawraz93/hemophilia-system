@@ -8,7 +8,7 @@
 
     <x-print.addressee :to="$mail->sender_recipient" :subject="$mail->reason_subject" />
 
-    <div class="letter-text">{{ $mail->letter_body ?: "سڵاو و ڕێز ...\nئاماژە بە بابەتەکە، داواکارین لە بەڕێزتان هاوکاری و کارئاسانی پێویستمان بۆ بکەن." }}</div>
+    <div class="letter-text">{{ $mail->letter_body ?: \App\Services\Word\OfficialMailWordReport::DEFAULT_BODY }}</div>
 
     <x-print.signature :stamped="$mail->stamp_type === 'online'" />
 @endsection
